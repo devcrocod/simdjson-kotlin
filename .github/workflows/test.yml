@@ -56,7 +56,7 @@ jobs:
       matrix:
         include:
           - target: macosArm64Test
-            runner: macos-14
+            runner: macos-26
           - target: linuxX64Test
             runner: ubuntu-22.04
             cxx: g++-10
@@ -138,7 +138,7 @@ jobs:
         include:
           - runner: ubuntu-latest
             classifier: linux-x64
-          - runner: macos-14
+          - runner: macos-26
             classifier: macos-arm64
     steps:
       - uses: actions/checkout@v7
