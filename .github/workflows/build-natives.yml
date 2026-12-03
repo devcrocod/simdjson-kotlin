@@ -26,7 +26,7 @@ jobs:
       matrix:
         include:
           # JNI shared libs (4 platforms)
-          - runner: macos-14
+          - runner: macos-26
             task: ":simdjson-kotlin:buildSimdjsonJniDesktop"
             artifact: native-jni-macos-arm64
             output: simdjson-native/build-jvm-macos-arm64/libsimdjson_jni.dylib
@@ -47,7 +47,7 @@ jobs:
             output: simdjson-native/build-jvm-windows-x64/simdjson_jni.dll
 
           # Kotlin/Native static libs
-          - runner: macos-14
+          - runner: macos-26
             task: ":simdjson-kotlin:buildSimdjsonNativeMacosArm64"
             artifact: native-kn-macos-arm64
             output: simdjson-native/build/libsimdjson_c.a
@@ -59,7 +59,7 @@ jobs:
             cxx: g++-10
 
           # iOS — both targets in one build
-          - runner: macos-14
+          - runner: macos-26
             task: ":simdjson-kotlin:buildSimdjsonNativeIos"
             artifact: native-kn-ios
             output: |
