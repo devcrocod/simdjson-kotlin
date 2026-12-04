@@ -89,6 +89,21 @@ class ParserCapacityTest {
         }
     }
 
+    // Buffers are never allocated for less than 32 bytes, which must not raise a smaller capacity.
+    // The first document goes through iterate: simdjson's DOM parser, used by the native backends,
+    // rejects every document when the capacity is below 32.
+    @Test
+    fun `capacity below the minimal buffer size still limits the document`() {
+        SimdJsonParser(capacity = 7).use { parser ->
+            parser.iterate("[1,2,3]").use { doc ->
+                doc.getArray().use { array -> array.sumOf { value -> value.use { it.getLong() } } shouldBe 6L }
+            }
+
+            shouldThrow<JsonParsingException> { parser.parse("[1,2,3,4]") }.message shouldBe CAPACITY_ERROR
+            shouldThrow<JsonParsingException> { parser.iterate("[1,2,3,4]") }.message shouldBe CAPACITY_ERROR
+        }
+    }
+
     private fun numberArray(count: Int): String = (0 until count).joinToString(",", "[", "]")
 
     private companion object {

@@ -28,11 +28,13 @@ internal class ParserBuffers(private val maxCapacity: Int) {
      * @throws JsonParsingException if [length] exceeds the parser capacity
      */
     fun ensureCapacity(length: Int) {
+        // Checked on every call: with a capacity below MINIMAL_DOCUMENT_CAPACITY, the buffers fit
+        // documents that the capacity does not allow.
+        if (length > maxCapacity) throw JsonParsingException(CAPACITY_ERROR_MESSAGE)
         // Like simdjson, allocate at least MINIMAL_DOCUMENT_CAPACITY, even for an empty document,
         // so the buffers always exist once a document is parsed.
         val newCapacity = maxOf(length, MINIMAL_DOCUMENT_CAPACITY)
         if (newCapacity <= capacity) return
-        if (length > maxCapacity) throw JsonParsingException(CAPACITY_ERROR_MESSAGE)
         bitIndexes.ensureCapacity(newCapacity)
         // As in simdjson's document::allocate: a document of empty strings ("","",...) needs
         // 5 bytes per 3 input bytes there, which also covers the 4-byte length prefix used here.

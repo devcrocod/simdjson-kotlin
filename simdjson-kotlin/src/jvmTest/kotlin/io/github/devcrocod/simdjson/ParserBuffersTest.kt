@@ -57,6 +57,14 @@ class ParserBuffersTest {
     }
 
     @Test
+    fun `capacity below the minimal document capacity still limits the document`() {
+        val buffers = ParserBuffers(7)
+        buffers.ensureCapacity(7)
+        buffers.capacity shouldBe MINIMAL_DOCUMENT_CAPACITY
+        shouldThrow<JsonParsingException> { buffers.ensureCapacity(8) }.message shouldBe CAPACITY_ERROR_MESSAGE
+    }
+
+    @Test
     fun `vector backend sizes its buffers to the document`() {
         val backend = VectorBackend(SimdJsonParser.DEFAULT_CAPACITY, SimdJsonParser.DEFAULT_MAX_DEPTH)
         backend.buffers.capacity shouldBe 0
