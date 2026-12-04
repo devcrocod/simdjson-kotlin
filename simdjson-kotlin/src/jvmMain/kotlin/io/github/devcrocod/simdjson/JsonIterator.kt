@@ -2,20 +2,19 @@ package io.github.devcrocod.simdjson
 
 internal class JsonIterator(
     private val indexer: BitIndexes,
-    stringBuffer: ByteArray,
-    capacity: Int,
     private val maxDepth: Int,
     padding: Int
 ) {
 
-    private val tapeBuilder = TapeBuilder(capacity, maxDepth, padding, stringBuffer)
+    private val tapeBuilder = TapeBuilder(maxDepth, padding)
     private val isArray = BooleanArray(maxDepth)
 
-    fun walkDocument(buffer: ByteArray, len: Int): JsonValue {
+    fun walkDocument(buffer: ByteArray, len: Int, stringBuffer: ByteArray): JsonValue {
         if (indexer.isEnd()) {
             throw JsonParsingException("No structural element found.")
         }
 
+        tapeBuilder.init(len, stringBuffer)
         tapeBuilder.visitDocumentStart()
 
         var depth = 0

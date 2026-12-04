@@ -20,12 +20,16 @@ struct simdjson_parser_s {
     simdjson::padded_string padded_buf;
     size_t max_depth;
 
+    // `capacity` is the parsers' max_capacity: the largest document they accept. As simdjson
+    // intends, the document-sized buffers are allocated by iterate()/parse() (and
+    // simdjson_stage1), sized to the document. Allocating zero capacity here only applies
+    // max_depth, which those automatic allocations keep.
     simdjson_parser_s(size_t capacity, size_t max_depth)
         : od_parser(capacity), dom_parser(capacity), max_depth(max_depth) {
-        if (auto err = od_parser.allocate(capacity, max_depth)) {
+        if (auto err = od_parser.allocate(0, max_depth)) {
             throw std::runtime_error("ondemand parser allocate failed");
         }
-        if (auto err = dom_parser.allocate(capacity, max_depth)) {
+        if (auto err = dom_parser.allocate(0, max_depth)) {
             throw std::runtime_error("dom parser allocate failed");
         }
     }
@@ -788,12 +792,20 @@ simdjson_error_code simdjson_stage1(
 {
     if (!parser || !data || !out_indices || !out_count) return SIMDJSON_UNKNOWN_ERROR;
 
+    // Calling stage1 directly bypasses dom::parser::parse(), which is what grows the parser
+    // (dom::parser::ensure_capacity), so grow it here the same way.
+    auto& dom_parser = parser->dom_parser;
+    if (dom_parser.capacity() < length) {
+        if (length > dom_parser.max_capacity()) return SIMDJSON_CAPACITY;
+        if (auto err = dom_parser.allocate(length, dom_parser.max_depth())) return translate_error(err);
+    }
+
     // Copy into padded buffer (stage1 requires SIMDJSON_PADDING)
     parser->padded_buf = simdjson::padded_string(
         reinterpret_cast<const char*>(data), length);
 
     // Access the internal dom_parser_implementation for stage1
-    auto& impl = *parser->dom_parser.implementation;
+    auto& impl = *dom_parser.implementation;
     auto err = impl.stage1(
         reinterpret_cast<const uint8_t*>(parser->padded_buf.data()),
         length,

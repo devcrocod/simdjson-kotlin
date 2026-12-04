@@ -9,7 +9,9 @@ package io.github.devcrocod.simdjson
  * On Native targets, holds native memory — must be closed
  * after use via [close] or [use].
  *
- * @param capacity maximum input size in bytes (default 34 MiB)
+ * @param capacity largest document, in bytes, this parser accepts (default 34 MiB). As in
+ *   simdjson, it is only a limit: buffers are allocated on first use and grow to fit the
+ *   largest document parsed so far.
  * @param maxDepth maximum nesting depth (default 1024)
  */
 expect class SimdJsonParser(

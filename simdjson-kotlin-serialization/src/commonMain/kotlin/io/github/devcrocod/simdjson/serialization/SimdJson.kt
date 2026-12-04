@@ -16,6 +16,8 @@ class SimdJson internal constructor(
         deserializer: DeserializationStrategy<T>,
         string: String
     ): T {
+        // A parser per call keeps SimdJson stateless and safe to share across threads. Parser
+        // buffers are sized to the input, not to the parser capacity, so this stays cheap.
         val dom = SimdJsonParser().use { it.parse(string) }
         return decodeFromJsonValue(deserializer, dom)
     }

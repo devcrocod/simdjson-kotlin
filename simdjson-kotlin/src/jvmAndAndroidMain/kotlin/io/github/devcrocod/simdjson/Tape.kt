@@ -1,9 +1,22 @@
 package io.github.devcrocod.simdjson
 
-internal class Tape(capacity: Int) {
+internal class Tape {
 
-    private val tape = LongArray(capacity)
+    private var tape = LongArray(0)
     private var tapeIdx = 0
+
+    /**
+     * Makes room for the tape of a document of [capacity] bytes. The current contents are
+     * dropped when the array has to grow.
+     */
+    fun ensureCapacity(capacity: Int) {
+        // As in simdjson's document::allocate: a pathological input like "[7,7,7,...]" needs
+        // capacity + 3 tape entries (simdjson issue #345).
+        val required = arraySize(roundUpTo64(capacity.toLong() + 3))
+        if (tape.size < required) {
+            tape = LongArray(required)
+        }
+    }
 
     fun append(value: Long, type: Char) {
         tape[tapeIdx] = value or (type.code.toLong() shl 56)
