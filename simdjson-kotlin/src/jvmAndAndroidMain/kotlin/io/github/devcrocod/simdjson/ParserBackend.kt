@@ -8,10 +8,11 @@ internal interface ParserBackend : AutoCloseable {
 
 internal class JniBackend(capacity: Int, maxDepth: Int) : ParserBackend {
     private var parserHandle: Long = SimdjsonJni.nativeParserCreate(capacity.toLong(), maxDepth.toLong())
-    private val bitIndexes = BitIndexes(capacity)
-    private val stringBuffer = ByteArray(capacity)
-    private val schemaBasedJsonIterator = SchemaBasedJsonIterator(bitIndexes, stringBuffer, SimdJsonParser.SIMDJSON_PADDING)
-    private val paddedBuffer = ByteArray(capacity)
+
+    // Only parseTyped() needs JVM-side buffers: it runs stage 1 natively and walks the document
+    // on the JVM. They stay empty until the first parseTyped() call.
+    internal val typedBuffers = ParserBuffers(capacity)
+    private val schemaBasedJsonIterator = SchemaBasedJsonIterator(typedBuffers.bitIndexes, SimdJsonParser.SIMDJSON_PADDING)
 
     override fun parse(data: ByteArray, length: Int): JsonValue {
         val docHandle = SimdjsonJni.nativeDomParse(parserHandle, data, length)
@@ -30,18 +31,11 @@ internal class JniBackend(capacity: Int, maxDepth: Int) : ParserBackend {
     }
 
     override fun <T> parseTyped(data: ByteArray, length: Int, javaClass: Class<T>): T {
+        typedBuffers.ensureCapacity(length)
         val indices = SimdjsonJni.nativeGetStructuralIndices(parserHandle, data, length)
-        bitIndexes.loadFromArray(indices, indices.size)
-        val padded = padIfNeeded(data, length)
-        return schemaBasedJsonIterator.walkDocument(padded, length, javaClass)
-    }
-
-    private fun padIfNeeded(buffer: ByteArray, len: Int): ByteArray {
-        if (buffer.size - len < SimdJsonParser.SIMDJSON_PADDING) {
-            buffer.copyInto(paddedBuffer, 0, 0, len)
-            return paddedBuffer
-        }
-        return buffer
+        typedBuffers.bitIndexes.loadFromArray(indices, indices.size)
+        val padded = typedBuffers.padIfNeeded(data, length)
+        return schemaBasedJsonIterator.walkDocument(padded, length, typedBuffers.stringBuffer, javaClass)
     }
 
     override fun close() {

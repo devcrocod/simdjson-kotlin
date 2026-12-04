@@ -8,15 +8,16 @@ import java.util.LinkedList
 
 internal class SchemaBasedJsonIterator(
     bitIndexes: BitIndexes,
-    private val stringBuffer: ByteArray,
     padding: Int
 ) {
 
     private val jsonIterator = OnDemandJsonIterator(bitIndexes, padding)
     private val classResolver = ClassResolver()
+    private var stringBuffer = ByteArray(0)
 
     @Suppress("UNCHECKED_CAST")
-    fun <T> walkDocument(padded: ByteArray, len: Int, expectedType: Class<T>): T {
+    fun <T> walkDocument(padded: ByteArray, len: Int, stringBuffer: ByteArray, expectedType: Class<T>): T {
+        this.stringBuffer = stringBuffer
         jsonIterator.init(padded, len)
         classResolver.reset()
 

@@ -1,10 +1,28 @@
 package io.github.devcrocod.simdjson
 
-internal class BitIndexes(capacity: Int) {
+internal class BitIndexes(capacity: Int = 0) {
 
-    private val indexes = IntArray(capacity)
+    private var indexes = IntArray(0)
     private var writeIdx = 0
     private var readIdx = 0
+
+    init {
+        if (capacity > 0) ensureCapacity(capacity)
+    }
+
+    /**
+     * Makes room for the structural indexes of a document of [capacity] bytes. The current
+     * contents are dropped when the array has to grow.
+     */
+    fun ensureCapacity(capacity: Int) {
+        // As in simdjson's dom_parser_implementation::set_capacity: a document has at most one
+        // structural per byte, write() stores up to 7 entries past the last one, and finish()
+        // adds a sentinel.
+        val required = arraySize(roundUpTo64(capacity.toLong()) + 9)
+        if (indexes.size < required) {
+            indexes = IntArray(required)
+        }
+    }
 
     fun write(blockIndex: Int, bits: Long) {
         var b = bits

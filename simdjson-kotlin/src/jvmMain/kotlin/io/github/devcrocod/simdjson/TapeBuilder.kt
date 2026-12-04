@@ -1,12 +1,22 @@
 package io.github.devcrocod.simdjson
 
-internal class TapeBuilder(capacity: Int, depth: Int, private val padding: Int, private val stringBuffer: ByteArray) {
+internal class TapeBuilder(depth: Int, private val padding: Int) {
 
-    private val tape = Tape(capacity)
+    private val tape = Tape()
     private val openContainers = Array(depth) { OpenContainer() }
     private val numberParser = NumberParser()
     private val stringParser = StringParser()
+    private var stringBuffer = ByteArray(0)
     private var stringBufferIdx = 0
+
+    /**
+     * Prepares the tape for a document of [len] bytes whose strings go to [stringBuffer], which
+     * must be sized for that length (see [ParserBuffers]).
+     */
+    fun init(len: Int, stringBuffer: ByteArray) {
+        tape.ensureCapacity(len)
+        this.stringBuffer = stringBuffer
+    }
 
     fun visitDocumentStart() {
         startContainer(0)
