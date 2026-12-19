@@ -7,7 +7,7 @@ android-compileSdk = "35"
 dokka = "2.3.1"
 maven-publish = "0.37.0"
 kotlinxBenchmark = "0.6.0"
-kotest = "6.2.7"
+kotest = "6.3.0"
 kotlinx-serialization = "1.13.0"
 jackson = "2.23.1"
 
