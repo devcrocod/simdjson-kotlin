@@ -30,12 +30,12 @@ internal sealed class SimdJsonDecoder(
     }
 
     override fun decodeInt(): Int = when (val v = currentValue()) {
-        is JsonNumber -> v.toInt()
+        is JsonNumber -> decodeIntNumber(v, "Int")
         else -> throw typeMismatch("Int", v)
     }
 
     override fun decodeLong(): Long = when (val v = currentValue()) {
-        is JsonNumber -> v.toLong()
+        is JsonNumber -> decodeLongNumber(v)
         else -> throw typeMismatch("Long", v)
     }
 
@@ -51,7 +51,7 @@ internal sealed class SimdJsonDecoder(
 
     override fun decodeByte(): Byte = when (val v = currentValue()) {
         is JsonNumber -> {
-            val intVal = v.toInt()
+            val intVal = decodeIntNumber(v, "Byte")
             if (intVal < Byte.MIN_VALUE || intVal > Byte.MAX_VALUE)
                 throw SimdJsonDecodingException("Value $intVal out of Byte range")
             intVal.toByte()
@@ -61,7 +61,7 @@ internal sealed class SimdJsonDecoder(
 
     override fun decodeShort(): Short = when (val v = currentValue()) {
         is JsonNumber -> {
-            val intVal = v.toInt()
+            val intVal = decodeIntNumber(v, "Short")
             if (intVal < Short.MIN_VALUE || intVal > Short.MAX_VALUE)
                 throw SimdJsonDecodingException("Value $intVal out of Short range")
             intVal.toShort()
@@ -130,6 +130,24 @@ internal sealed class SimdJsonDecoder(
             )
         }
     }
+
+    private fun decodeIntNumber(value: JsonNumber, target: String): Int =
+        try {
+            value.toInt()
+        } catch (e: JsonParsingException) {
+            throw SimdJsonDecodingException(e.message ?: "Cannot decode $target")
+        } catch (e: JsonTypeException) {
+            throw SimdJsonDecodingException(e.message ?: "Cannot decode $target")
+        }
+
+    private fun decodeLongNumber(value: JsonNumber): Long =
+        try {
+            value.toLong()
+        } catch (e: JsonParsingException) {
+            throw SimdJsonDecodingException(e.message ?: "Cannot decode Long")
+        } catch (e: JsonTypeException) {
+            throw SimdJsonDecodingException(e.message ?: "Cannot decode Long")
+        }
 
     // --- Abstract: subclasses define the current value ---
     protected abstract fun currentValue(): JsonValue
